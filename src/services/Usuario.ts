@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import Usuario, { IUsuarioModel, IUsuario } from '../models/Usuario';
 import OrganizacionService from './Organizacion';
+import AccionService from './Accion';
 
 const createUsuario = async (data: Partial<IUsuario>): Promise<IUsuarioModel> => {
     const usuario = new Usuario({
@@ -13,10 +14,22 @@ const createUsuario = async (data: Partial<IUsuario>): Promise<IUsuarioModel> =>
         await OrganizacionService.addUsuarioToOrganizacion(data.organizacion as string, savedUsuario._id);
     }
 
+    await AccionService.createAccion({
+        action: 'CREATE',
+        targettype: 'Usuario',
+        target: savedUsuario._id
+    });
+
     return savedUsuario;
 };
 
 const getUsuario = async (usuarioId: string): Promise<IUsuarioModel | null> => {
+    await AccionService.createAccion({
+        action: 'READ',
+        targettype: 'Usuario',
+        target: usuarioId as any
+    });
+
     return await Usuario.findById(usuarioId).populate('organizacion');
 };
 
@@ -44,6 +57,12 @@ const updateUsuario = async (usuarioId: string, data: Partial<IUsuario>): Promis
             }
         }
 
+        await AccionService.createAccion({
+            action: 'UPDATE',
+            targettype: 'Usuario',
+            target: usuarioId as any
+        });
+
         usuario.set(data);
         return await usuario.save();
     }
@@ -56,6 +75,13 @@ const deleteUsuario = async (usuarioId: string): Promise<IUsuarioModel | null> =
     if (deletedUsuario && deletedUsuario.organizacion) {
         await OrganizacionService.removeUsuarioFromOrganizacion(deletedUsuario.organizacion, deletedUsuario._id);
     }
+
+    await AccionService.createAccion({
+        action: 'DELETE',
+        targettype: 'Usuario',
+        target: usuarioId as any
+    });
+
     return deletedUsuario;
 };
 
